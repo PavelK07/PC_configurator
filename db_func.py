@@ -9,6 +9,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT NOT NULL,
             series INTEGER, -- номер серии 3,5,7,9
             cores INTEGER NOT NULL,
@@ -27,13 +28,14 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             mem_type INTEGER NOT NULL, --3,4 или 5 ддр
             module_count INTEGER NOT NULL, --количество в комплекте
             total_capacity INTEGER NOT NULL, --суммарный объем модулей
             module_capacity INTEGER,
             frequency INTEGER,
-            timings TEXT, --пример: 'CL16-18-18-38'
+            timings TEXT, --пример: 'CL16-18-18-38' - 'Латентность' + 'Тайминги' 
             release_year INTEGER
         );
         
@@ -41,6 +43,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             series TEXT,
             chitset TEXT,
@@ -50,7 +53,7 @@ def ensure_tables(cursor):
             mem_slots INTEGER NOT NULL,
             max_mem INTEGER,
             pci_e_slots_count INTEGER NOT NULL,
-            main_pci_e_slot_version INTEGER, --версия pci
+            main_pci_e_slot_version INTEGER, --версия главного pci х16
             mvme_slots_count INTEGER NOT NULL,
             mvme_form_factors_support TEXT,
             main_mvme_slot_pci_e_version INTEGER,
@@ -80,10 +83,11 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             release_year INTEGER,
             color TEXT,
-            model TEXT,
+            model TEXT, -- NVIDIA GeForce RTX 5070, поле "Видеочипсет"
             lenght FLOAT, --в миллиметрах
             hight FLOAT, --количество занимаемых слотов по высоте
             low_profile BOOL, --да или нет
@@ -113,6 +117,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             size_type TEXT,
             capacity INTEGER NOT NULL,
@@ -126,6 +131,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             form_factor TEXT,
             capacity INTEGER NOT NULL,
@@ -140,6 +146,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             form_factor TEXT,
             capacity INTEGER NOT NULL,
@@ -151,13 +158,14 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             power INTEGER NOT NULL,
             form_factor TEXT,
             color TEXT,
             main_power_connector TEXT, --20+4 pin = [20,4]
-            cpu_power_connector TEXT,  --2 x 4+4 pin = 2*[4,4]
-            gpu_power_connector TEXT,  -- 2 x 6+2 pin = 2*[6,2]
+            cpu_power_connector TEXT,  --2 x 4+4 pin = [[4,4],[4,4]]
+            gpu_power_connector TEXT,  -- 2 x 6+2 pin = [[6,2],[6,2]]
             sata_power_connector_count INTEGER,
             molex_count INTEGER,
             standart_80_plus TEXT,
@@ -168,6 +176,7 @@ def ensure_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
+            link TEXT NOT NULL,
             brand TEXT,
             fan_power_connector INTEGER NOT NULL,
             bearing_type TEXT,
@@ -175,11 +184,29 @@ def ensure_tables(cursor):
             color TEXT,
             heat_pipes INTEGER NOT NULL,
             heat_dissipation INTEGER NOT NULL,
-            sockets TEXT NOT NULL,     --строкой список сокетов через запятую
+            sockets TEXT NOT NULL,     --строкой список сокетов через запятую или пробел
             rgb BOOL NOT NULL,    --есть или нет
             rgb_power_connector INTEGER,
             fan_included INTEGER NOT NULL,
             fan_size INTEGER     --чтобы знарь какой нада, если нет комплектного
+        );
+
+        CREATE TABLE IF NOT EXISTS cases (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            price INTEGER NOT NULL,
+            link TEXT NOT NULL,
+            form_factor TEXT,   -- Midi-Tower
+            mother_board_form_factor TEXT, --ATX mATX mini-ITX
+            power_block_form_factor TEXT,
+            color TEXT,
+            hight INT NOT NULL, --в миллиметрах
+            width INT NOT NULL, --в миллиметрах
+            depth INT NOT NULL, --в миллиметрах
+            disk_2_5_sell_count INT, --колво отсеков 2,5" под диски
+            disk_3_5_sell_count INT, --колво отсеков 3,5" под диски
+            max_cpu_culler_height INT,
+            max_gpu_lenght INT,
         )
     """)
     conn.commit()
