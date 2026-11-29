@@ -3,7 +3,7 @@ def db_connect(db_file_name):
     cursor = conn.cursor()
     return cursor, conn
 
-def ensure_tables(cursor):
+def ensure_tables(cursor, conn):
     cursor.executescript("""
         CREATE TABLE IF NOT EXISTS cpu (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -11,7 +11,7 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT NOT NULL,
-            series INTEGER, -- номер серии 3,5,7,9
+            series INTEGER, -- номер серии 3 или 5 или 7 или 9
             cores INTEGER NOT NULL,
             tdp INTEGER NOT NULL,
             performance FLOAT, --производительность с technical.city
@@ -19,7 +19,7 @@ def ensure_tables(cursor):
             release_year INTEGER,
             mem_type INTEGER NOT NULL,
             max_mem INTEGER,
-            integrated_graphics BOOL NOT NULL, --есть или нет
+            integrated_graphics BOOLEAN NOT NULL, --есть или нет
             pci_e_controller_version INTEGER,
             pci_e_lines_count INTEGER
         );
@@ -39,14 +39,14 @@ def ensure_tables(cursor):
             release_year INTEGER
         );
         
-        CREATE TABLE IF NOT EXISTS mother_board (
+        CREATE TABLE IF NOT EXISTS mother_boards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT,
             series TEXT,
-            chitset TEXT,
+            chipset TEXT,
             form_factor TEXT NOT NULL,
             socket TEXT NOT NULL,
             mem_type INTEGER NOT NULL,
@@ -54,9 +54,9 @@ def ensure_tables(cursor):
             max_mem INTEGER,
             pci_e_slots_count INTEGER,
             main_pci_e_slot_version INTEGER, --версия главного pci х16
-            mvme_slots_count INTEGER NOT NULL,
-            mvme_form_factors_support TEXT, -- если несколько то через пробел: 22110 25110 
-            main_mvme_slot_pci_e_version INTEGER, -- максимальная версия на mvme слотах
+            nvme_slots_count INTEGER NOT NULL,
+            nvme_form_factors_support TEXT, -- если несколько то через пробел: 22110 25110 
+            main_nvme_slot_pci_e_version INTEGER, -- максимальная версия на nvme слотах
             sata_ports_count INTEGER NOT NULL,
             sata_cable_count INTEGER,
             lan_ports_count INTEGER,
@@ -86,14 +86,14 @@ def ensure_tables(cursor):
             release_year INTEGER,
             color TEXT,
             model TEXT, -- NVIDIA GeForce RTX 5070, поле "Видеочипсет"
-            lenght FLOAT, --в миллиметрах
-            hight FLOAT, --количество занимаемых слотов по высоте
-            low_profile BOOL, --да или нет
+            length FLOAT, --в миллиметрах
+            height FLOAT, --количество занимаемых слотов по высоте
+            low_profile BOOLEAN, --да или нет
             tdp INTEGER, --энергопотребление, поле "Максимальное энергопотребление", либо с technical.city
             performance FLOAT, --производительность с technical.city
-            recomendet_power_block_power INTEGER,
-            addition_power_conectors_type INTEGER, --8 or 16 pin
-            addition_power_conectors_count INTEGER, если доп питалние например "8+8 pin" то здесь 2
+            recommended_power_block_power INTEGER,
+            additional_power_connectors_type INTEGER, --8 or 16 pin
+            additional_power_connectors_count INTEGER, --если доп питалние например "8+8 pin" то здесь 2
             coolers_count INTEGER,
             video_mem_capacity INTEGER NOT NULL,
             mem_bus_width INTEGER,
@@ -108,7 +108,7 @@ def ensure_tables(cursor):
             dp_version TEXT,
             max_displays INTEGER,
             max_resolution TEXT,
-            rgb BOOL NOT NULL   --есть или нет
+            rgb BOOLEAN --есть или нет
         );
 
         CREATE TABLE IF NOT EXISTS ssd_sata(
@@ -119,13 +119,13 @@ def ensure_tables(cursor):
             brand TEXT,
             form_factor TEXT, --2.5 или 3.5
             capacity INTEGER NOT NULL,
-            buffer BOOL,   --есть или нет
+            buffer BOOLEAN,   --есть или нет
             max_speed_write INTEGER,
             max_speed_read INTEGER,
-            max_rec_lifeespan INTEGER --"Ресурс TBW"   
+            max_rec_lifespan INTEGER --"Ресурс TBW"   
         );
 
-        CREATE TABLE IF NOT EXISTS ssd_mvme(
+        CREATE TABLE IF NOT EXISTS ssd_nvme(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
@@ -133,10 +133,10 @@ def ensure_tables(cursor):
             brand TEXT,
             form_factor TEXT, -- 2280 или 22110 и т.д. без M.2
             capacity INTEGER NOT NULL,
-            buffer BOOL,  --есть или нет, поле DRAM буфер(межет быть, может не быть)
+            buffer BOOLEAN,  --есть или нет, поле DRAM буфер(межет быть, может не быть)
             max_speed_write INTEGER,
             max_speed_read INTEGER,
-            max_rec_lifeespan INTEGER, --"Ресурс TBW"   
+            max_rec_lifespan INTEGER, --"Ресурс TBW"   
             pci_e_version INTEGER
         );
 
@@ -148,11 +148,11 @@ def ensure_tables(cursor):
             brand TEXT,
             form_factor TEXT, --2.5 или 3.5
             capacity INTEGER NOT NULL,
-            buffer BOOL,  --есть или нет, можно понять по "Буферная память" - если хоть сколькото есть, то True
+            buffer BOOLEAN,  --есть или нет, можно понять по "Буферная память" - если хоть сколькото есть, то True
             max_data_trans_speed INTEGER --Максимальная скорость передачи данных
         );  
 
-        CREATE TABLE IF NOT EXISTS power_block (
+        CREATE TABLE IF NOT EXISTS power_blocks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
@@ -166,10 +166,10 @@ def ensure_tables(cursor):
             gpu_power_connector TEXT,  -- 2х(6+2) pin => [[6,2],[6,2]], 9х(6+2) + 2x16 pin (12V-2x6) => [[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[16],[16]] 
             sata_power_connector_count INTEGER,
             molex_count INTEGER,
-            standart_80_plus TEXT
+            standard_80_plus TEXT
         );      
         
-        CREATE TABLE IF NOT EXISTS cpu_cooler (
+        CREATE TABLE IF NOT EXISTS cpu_coolers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             price INTEGER NOT NULL,
@@ -178,14 +178,14 @@ def ensure_tables(cursor):
             fan_count INTEGER NOT NULL,
             fan_size INTEGER,
             bearing_type TEXT, --Тип подшипника
-            hight FLOAT, --в миллиметрах, для сжо - "Толщина помпы"
+            height FLOAT, --в миллиметрах, для сжо - "Толщина помпы"
             color TEXT,
             heat_pipes_count INTEGER,
             heat_dissipation INTEGER,
             sockets TEXT NOT NULL,     --строкой список сокетов через запятую или пробел
-            rgb BOOL NOT NULL,    --есть или нет
-            rgb_tipe TEXT, -- ARGB или RGB
-            is_liquid cooling system BOOL, 
+            rgb BOOLEAN NOT NULL,    --есть или нет
+            rgb_type TEXT, -- ARGB или RGB
+            is_liquid_cooling_system BOOLEAN, 
             radiator_length INTEGER
         );
 
@@ -198,14 +198,14 @@ def ensure_tables(cursor):
             mother_board_form_factor TEXT, --через пробел ATX mATX mini-ITX
             power_block_form_factor TEXT,
             color TEXT,
-            hight INT NOT NULL, --в миллиметрах
+            height INT NOT NULL, --в миллиметрах
             width INT NOT NULL, --в миллиметрах
             depth INT NOT NULL, --в миллиметрах
-            disk_2_5_sell_count INT, --колво отсеков 2,5" под диски
-            disk_3_5_sell_count INT, --колво отсеков 3,5" под диски
-            max_cpu_culler_height INT,
-            max_gpu_lenght INT,
+            disk_2_5_slot_count INTEGER, --колво отсеков 2,5" под диски
+            disk_3_5_slot_count INTEGER, --колво отсеков 3,5" под диски
+            max_cpu_cooler_height INTEGER,
+            max_gpu_length INTEGER,
             lcs_sizes TEXT -- через пробел, например: 120 240 280 
-        )
+        );
     """)
     conn.commit()
