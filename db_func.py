@@ -52,14 +52,14 @@ def ensure_tables(cursor):
             mem_type INTEGER NOT NULL,
             mem_slots INTEGER NOT NULL,
             max_mem INTEGER,
-            pci_e_slots_count INTEGER NOT NULL,
+            pci_e_slots_count INTEGER,
             main_pci_e_slot_version INTEGER, --версия главного pci х16
             mvme_slots_count INTEGER NOT NULL,
-            mvme_form_factors_support TEXT,
-            main_mvme_slot_pci_e_version INTEGER,
+            mvme_form_factors_support TEXT, -- если несколько то через пробел: 22110 25110 
+            main_mvme_slot_pci_e_version INTEGER, -- максимальная версия на mvme слотах
             sata_ports_count INTEGER NOT NULL,
             sata_cable_count INTEGER,
-            lan_ports_count INTEGER NOT NULL,
+            lan_ports_count INTEGER,
             usb_a_ports_count INTEGER,
             usb_3_2_gen2_ports_count INTEGER,
             usb_c_ports_count INTEGER,
@@ -68,13 +68,11 @@ def ensure_tables(cursor):
             dp_ports_count INTEGER,
             vga_ports_count INTEGER,
             dvi_ports_count INTEGER,
-            cpu_fan_power_connector INTEGER, --количество
-            case_fan_connectors_count INTEGER, --4pin
-            argb_connectors_count INTEGER, --5V-D-G 3pin
-            rgb_connectors_count INTEGER, --12V-G-R-B 4pin
-            main_power_connector INTEGER, --24pin 
-            cpu_power_connector TEXT,  --6/8/8x2
-            power_phases INTEGER, --10+2+1 = 10
+            pwm_connector_count INTEGER, -- "4-Pin PWM коннекторы для вентиляторов"
+            argb_connectors_count INTEGER, --"Разъем для подключения ленты aRGB" = "3x3-pin" (берем первое число) => 3
+            rgb_connectors_count INTEGER, --"Разъем для подключения ленты RGB" = "1x4-pin"  (берем первое число) => 1
+            main_power_connector INTEGER, -- 24
+            cpu_power_connector TEXT,  --4 или 8 или 8+4 или 8+8 ; "8 pin + 4 pin" => "8+4"
             color TEXT,
             release_year INTEGER
         );
@@ -91,11 +89,11 @@ def ensure_tables(cursor):
             lenght FLOAT, --в миллиметрах
             hight FLOAT, --количество занимаемых слотов по высоте
             low_profile BOOL, --да или нет
-            tdp INTEGER, --энергопотребление, можно с technical.city
+            tdp INTEGER, --энергопотребление, поле "Максимальное энергопотребление", либо с technical.city
             performance FLOAT, --производительность с technical.city
             recomendet_power_block_power INTEGER,
             addition_power_conectors_type INTEGER, --8 or 16 pin
-            addition_power_conectors_count INTEGER,
+            addition_power_conectors_count INTEGER, если доп питалние например "8+8 pin" то здесь 2
             coolers_count INTEGER,
             video_mem_capacity INTEGER NOT NULL,
             mem_bus_width INTEGER,
@@ -119,12 +117,12 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT,
-            size_type TEXT,
+            form_factor TEXT, --2.5 или 3.5
             capacity INTEGER NOT NULL,
             buffer BOOL,   --есть или нет
             max_speed_write INTEGER,
             max_speed_read INTEGER,
-            max_rec_lifeespan INTEGER
+            max_rec_lifeespan INTEGER --"Ресурс TBW"   
         );
 
         CREATE TABLE IF NOT EXISTS ssd_mvme(
@@ -133,12 +131,12 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT,
-            form_factor TEXT,
+            form_factor TEXT, -- 2280 или 22110 и т.д. без M.2
             capacity INTEGER NOT NULL,
-            buffer BOOL,  --есть или нет
+            buffer BOOL,  --есть или нет, поле DRAM буфер(межет быть, может не быть)
             max_speed_write INTEGER,
             max_speed_read INTEGER,
-            max_rec_lifeespan INTEGER,
+            max_rec_lifeespan INTEGER, --"Ресурс TBW"   
             pci_e_version INTEGER
         );
 
@@ -148,10 +146,10 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT,
-            form_factor TEXT,
+            form_factor TEXT, --2.5 или 3.5
             capacity INTEGER NOT NULL,
-            buffer BOOL,  --есть или нет
-            max_data_trans_speed INTEGER
+            buffer BOOL,  --есть или нет, можно понять по "Буферная память" - если хоть сколькото есть, то True
+            max_data_trans_speed INTEGER --Максимальная скорость передачи данных
         );  
 
         CREATE TABLE IF NOT EXISTS power_block (
@@ -164,12 +162,11 @@ def ensure_tables(cursor):
             form_factor TEXT,
             color TEXT,
             main_power_connector TEXT, --20+4 pin = [20,4]
-            cpu_power_connector TEXT,  --2 x 4+4 pin = [[4,4],[4,4]]
-            gpu_power_connector TEXT,  -- 2 x 6+2 pin = [[6,2],[6,2]]
+            cpu_power_connector TEXT,  --2x(4+4) pin => [[4,4],[4,4]],   4+4 pin => [[4,4]]
+            gpu_power_connector TEXT,  -- 2х(6+2) pin => [[6,2],[6,2]], 9х(6+2) + 2x16 pin (12V-2x6) => [[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[6,2],[16],[16]] 
             sata_power_connector_count INTEGER,
             molex_count INTEGER,
-            standart_80_plus TEXT,
-            protection_tecnologies TEXT
+            standart_80_plus TEXT
         );      
         
         CREATE TABLE IF NOT EXISTS cpu_cooler (
@@ -178,17 +175,18 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             brand TEXT,
-            fan_power_connector INTEGER NOT NULL,
-            bearing_type TEXT,
-            hight FLOAT NOT NULL, --в миллиметрах
+            fan_count INTEGER NOT NULL,
+            fan_size INTEGER,
+            bearing_type TEXT, --Тип подшипника
+            hight FLOAT, --в миллиметрах, для сжо - "Толщина помпы"
             color TEXT,
-            heat_pipes INTEGER NOT NULL,
-            heat_dissipation INTEGER NOT NULL,
+            heat_pipes_count INTEGER,
+            heat_dissipation INTEGER,
             sockets TEXT NOT NULL,     --строкой список сокетов через запятую или пробел
             rgb BOOL NOT NULL,    --есть или нет
-            rgb_power_connector INTEGER,
-            fan_included INTEGER NOT NULL,
-            fan_size INTEGER     --чтобы знарь какой нада, если нет комплектного
+            rgb_tipe TEXT, -- ARGB или RGB
+            is_liquid cooling system BOOL, 
+            radiator_length INTEGER
         );
 
         CREATE TABLE IF NOT EXISTS cases (
@@ -197,7 +195,7 @@ def ensure_tables(cursor):
             price INTEGER NOT NULL,
             link TEXT NOT NULL,
             form_factor TEXT,   -- Midi-Tower
-            mother_board_form_factor TEXT, --ATX mATX mini-ITX
+            mother_board_form_factor TEXT, --через пробел ATX mATX mini-ITX
             power_block_form_factor TEXT,
             color TEXT,
             hight INT NOT NULL, --в миллиметрах
@@ -207,6 +205,7 @@ def ensure_tables(cursor):
             disk_3_5_sell_count INT, --колво отсеков 3,5" под диски
             max_cpu_culler_height INT,
             max_gpu_lenght INT,
+            lcs_sizes TEXT -- через пробел, например: 120 240 280 
         )
     """)
     conn.commit()
