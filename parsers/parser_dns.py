@@ -152,9 +152,9 @@ def webDriverWait_test(driver,URL):
 # driver = browser_connection()
 # print("Открыли ситилинк")
 
-try:
+# try:
   # start_time = time.time()
-  driver = browser_connection()
+  # driver = browser_connection()
 
   # driver.get('https://www.dns-shop.ru/product/104767799cdfd582/processor-amd-ryzen-7-9800x3d-oem')
   #
@@ -175,23 +175,23 @@ try:
 
 
   #ТЕСТ ПАРСИНГА КАРТОЧКИ
-  URLs = ['https://www.dns-shop.ru/product/96054164afeaed20/processor-amd-ryzen-7-5700x-oem/',
-           'https://www.dns-shop.ru/product/6d7a8c58afebed20/processor-amd-ryzen-5-5600-oem/',
-           'https://www.dns-shop.ru/product/3ecad0b7a46fed20/processor-amd-ryzen-7-7800x3d-oem/',
-           'https://www.dns-shop.ru/product/104767799cdfd582/processor-amd-ryzen-7-9800x3d-oem/',
-           'https://www.dns-shop.ru/product/d4bde9994d11ed20/processor-amd-ryzen-5-7500f-oem/',
-           'https://www.dns-shop.ru/product/11bdd2d9b1d9002c/processor-amd-ryzen-5-5600x-oem/',
-           'https://www.dns-shop.ru/product/0a2114a7fcc9ed20/processor-intel-core-i5-12400f-oem/',
-           'https://www.dns-shop.ru/product/de177556e959ed20/processor-amd-ryzen-7-7700-oem/',
-           'https://www.dns-shop.ru/product/2779e1d6afeced20/processor-amd-ryzen-5-5500-oem/',
-           'https://www.dns-shop.ru/product/ebd4f363fcc7ed20/processor-intel-core-i3-12100-oem/',
-           'https://www.dns-shop.ru/product/d3c6a3f806feed20/processor-intel-core-i5-12400-oem/',
-           'https://www.dns-shop.ru/product/2791553c24a5d582/processor-amd-ryzen-7-9700x-oem/',
-           'https://www.dns-shop.ru/product/61d281e916f9ed20/processor-amd-ryzen-5-5600x-oem/']
-
-  for URL in URLs:
-    specs = get_product_characteristics(driver, URL)
-    print(f"Характеристик: {len(specs)}")
+  # URLs = ['https://www.dns-shop.ru/product/96054164afeaed20/processor-amd-ryzen-7-5700x-oem/',
+  #          'https://www.dns-shop.ru/product/6d7a8c58afebed20/processor-amd-ryzen-5-5600-oem/',
+  #          'https://www.dns-shop.ru/product/3ecad0b7a46fed20/processor-amd-ryzen-7-7800x3d-oem/',
+  #          'https://www.dns-shop.ru/product/104767799cdfd582/processor-amd-ryzen-7-9800x3d-oem/',
+  #          'https://www.dns-shop.ru/product/d4bde9994d11ed20/processor-amd-ryzen-5-7500f-oem/',
+  #          'https://www.dns-shop.ru/product/11bdd2d9b1d9002c/processor-amd-ryzen-5-5600x-oem/',
+  #          'https://www.dns-shop.ru/product/0a2114a7fcc9ed20/processor-intel-core-i5-12400f-oem/',
+  #          'https://www.dns-shop.ru/product/de177556e959ed20/processor-amd-ryzen-7-7700-oem/',
+  #          'https://www.dns-shop.ru/product/2779e1d6afeced20/processor-amd-ryzen-5-5500-oem/',
+  #          'https://www.dns-shop.ru/product/ebd4f363fcc7ed20/processor-intel-core-i3-12100-oem/',
+  #          'https://www.dns-shop.ru/product/d3c6a3f806feed20/processor-intel-core-i5-12400-oem/',
+  #          'https://www.dns-shop.ru/product/2791553c24a5d582/processor-amd-ryzen-7-9700x-oem/',
+  #          'https://www.dns-shop.ru/product/61d281e916f9ed20/processor-amd-ryzen-5-5600x-oem/']
+  #
+  # for URL in URLs:
+  #   specs = get_product_characteristics(driver, URL)
+  #   print(f"Характеристик: {len(specs)}")
 
 
   #ТЕСТ ССЫЛОК
@@ -218,8 +218,21 @@ try:
   # end_time = time.time()
   # execution_time = end_time - start_time
   # print(f"Время выполнения: {execution_time:.5f} секунд")
-except Exception as e:
-  print("Произошла критическая ошибка:", e)
-finally:
-  if driver:
-    driver.quit()
+# except Exception as e:
+#   print("Произошла критическая ошибка:", e)
+# finally:
+#   if driver:
+#     driver.quit()
+
+
+# base_url="https://technical.city/ru/gpu/"
+# URL = base_url
+# name = "Видеокарта Gigabyte NVIDIA GeForce RTX 3060 GV-N3060GAMING OC-12GD 2.0 12ГБ GDDR6"
+# mas = name.split(' ')
+# for i in range(3, len(mas), 1):
+#   URL +=
+#
+# print(mas)
+
+
+

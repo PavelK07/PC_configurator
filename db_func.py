@@ -1,3 +1,5 @@
+import sqlite3
+
 def db_connect(db_file_name):
     conn = sqlite3.connect(db_file_name)
     cursor = conn.cursor()
@@ -208,4 +210,11 @@ def ensure_tables(cursor, conn):
             lcs_sizes TEXT -- через пробел, например: 120 240 280 
         );
     """)
+    conn.commit()
+
+def save_row(cursor, conn, table_name, row_dict):
+    columns = ", ".join(row_dict.keys())
+    placeholders = ", ".join(["?"] * len(row_dict))
+    sql = f"INSERT INTO {table_name} ({columns}) VALUES ({placeholders})"
+    cursor.execute(sql, tuple(row_dict.values()))
     conn.commit()
