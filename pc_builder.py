@@ -564,7 +564,7 @@ def get_psu_candidates(psus, cpu, gpu, sata_count, hdd_count, motherboard, budge
     # В сборках от 100 000 руб. задаём минимальный ценовой уровень БП.
     minimum_price = max(0, start_psu_prise or 0)
     if budget is not None and budget >= 100000:
-        minimum_price = max(minimum_price, 7000 + 0.022 * budget)
+        minimum_price = min(max(minimum_price, 7000 + 0.022 * budget),17000)
 
     for psu in psus:
         if num(psu, "price", 0) < minimum_price:
@@ -838,7 +838,6 @@ def build_pc(
                     cheapest_three.append(cpu)
                     if len(cheapest_three) == 3:
                         break
-            cheapest_three = required_core_cpus[:3]
             cpus = [max(cheapest_three, key=component_performance)]
             logger.warning(
                 "CPU с %s ядрами не проходят ценовой лимит %.0f%% бюджета. "
