@@ -2,12 +2,12 @@ import time
 import re
 
 import undetected_chromedriver as uc
-uc.Chrome.__del__ = lambda self: None
 from selenium.webdriver.common.by import By
 
 from bs4 import BeautifulSoup
 
 def browser_connection():
+    uc.Chrome.__del__ = lambda self: None
     options = uc.ChromeOptions()
     options.page_load_strategy = "eager"
 
@@ -23,6 +23,22 @@ def browser_connection():
     driver = uc.Chrome(options=options, version_main=157)
     driver.set_page_load_timeout(10)
     return driver
+
+
+def safe_quit(driver):
+    if driver is None:
+        return
+    try:
+        driver.__del__ = lambda *args, **kwargs: None
+    except Exception:
+        pass
+    try:
+        driver.quit()
+    except OSError:
+        pass
+    except Exception:
+        pass
+
 
 def category_link_parser(driver, base_url):
     all_category_links = []
@@ -56,6 +72,7 @@ def page_links_parser(html, base_url="https://www.citilink.ru", properties="prop
         all_page_links.append(base_url + link + properties)
 
     return all_page_links
+
 
 def product_characteristics_parser(driver, URL):
     result = {}
@@ -98,6 +115,7 @@ def product_characteristics_parser(driver, URL):
 
     return result
 
+
 def technical_city_parse_cpu(name, driver, base_url="https://technical.city/ru/cpu/"):
     URL = base_url
     mas = name.split(' ')
@@ -117,11 +135,9 @@ def technical_city_parse_cpu(name, driver, base_url="https://technical.city/ru/c
     return performance
 
 
-
 def technical_city_parse_gpu(name, driver, base_url="https://technical.city/ru/gpu/"):
     name_norm = re.sub(r'(?i)(\d)(TI|SUPER|XT|XTX|GRE)\b', r'\1 \2', name)
     URL = None
-    # 1. NVIDIA GeForce: RTX / GTX / GTS / GT
     m = re.search(
         r'\b(RTX|GTX|GTS|GT)\s*(\d{3,4})\s*(Ti(?:\s*Super)?|Super)?\b',
         name_norm,
@@ -134,13 +150,11 @@ def technical_city_parse_gpu(name, driver, base_url="https://technical.city/ru/g
 
         core = f"{prefix}-{number}"
         if suffix:
-            # Нормализуем регистр суффикса: "ti super" -> "Ti-Super", "ti" -> "Ti", "super" -> "Super"
             parts = [p.capitalize() for p in re.split(r'\s+', suffix.strip()) if p]
             core += "-" + "-".join(parts)
 
         URL = f"{base_url}GeForce-{core}"
 
-    # 2. AMD Radeon: RX
     else:
         m = re.search(r'\b(RX)\s*(\d{3,4})\s*(XTX|XT|GRE)?\b', name_norm, re.I)
         if m:
@@ -162,53 +176,3 @@ def technical_city_parse_gpu(name, driver, base_url="https://technical.city/ru/g
         performance = None
 
     return performance
-
-driver = browser_connection()
-try:
-    start_time = time.time()
-    # print("Открыли ситилинк")
-    # links = category_link_parser(driver, "https://www.citilink.ru/catalog/processory/")
-    # for i in links:
-    #     print(i)
-    # print(len(links))
-
-# driver = browser_connection()
-# driver.get("https://www.citilink.ru/product/materinskaya-plata-asus-prime-b840m-a-wifi-socketam5-amd-b840-4xddr5-m-2082732/properties/")
-# time.sleep(2)
-# html = driver.execute_script("return document.documentElement.outerHTML")
-# soup = BeautifulSoup(html, "html.parser")
-#
-# try:
-#     price = soup.find("h1", string=True).text
-# except:
-#     price = None
-# print(price)
-
-
-    # charakter = product_characteristics_parser(driver,"https://www.citilink.ru/product/materinskaya-plata-gigabyte-x870-a-elite-wifi7-socketam5-amd-x870-4xdd-2054515/properties/")
-    # print(charakter)
-    # for i in charakter:
-    #     print(f"{i}: {charakter[i]}")
-
-
-
-    print(technical_city_parse_gpu("Видеокарта Gigabyte NVIDIA  GeForce RTX 5060TI GV-N506TEAGLEMAX OC-16GD 16ГБ Eagle Max", driver, base_url="https://technical.city/ru/gpu/"))
-# print(technical_city_parse_cpu("Процессор AMD Ryzen Threadripper Pro 7995WX", driver, base_url="https://technical.city/ru/cpu/"))
-
-    end_time = time.time()
-    execution_time = end_time - start_time
-    print(f"Время выполнения: {execution_time:.5f} секунд")
-
-finally:
-    if driver is not None:
-        try:
-            driver.__del__ = lambda *args, **kwargs: None
-        except Exception:
-            pass
-        try:
-            driver.quit()
-        except OSError:
-            pass
-        except Exception:
-            pass
-        driver = None

@@ -218,3 +218,6 @@ def save_row(cursor, conn, table_name, row_dict):
     sql = f"INSERT INTO {table_name} ({columns}) VALUES ({placeholders})"
     cursor.execute(sql, tuple(row_dict.values()))
     conn.commit()
+
+def product_exists_by_link(conn: sqlite3.Connection, table: str, link: str) -> bool:
+    return conn.execute(f"SELECT 1 FROM {table} WHERE link = ? LIMIT 1", (link,)).fetchone() is not None
