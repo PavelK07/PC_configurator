@@ -278,9 +278,7 @@ def cpu_matches_motherboard(cpu, motherboard):
 def gpu_matches_motherboard(gpu, motherboard):
     if gpu is None:
         return True
-
-    # Версии PCIe обратно совместимы. Здесь проверяем наличие слота,
-    # а не требуем полного совпадения версий.
+        
     slots = motherboard.get("pci_e_slots_count")
     return slots is None or slots >= 1
 
@@ -338,7 +336,7 @@ def capacities_match(actual_capacity, required_capacity):
     except (TypeError, ValueError):
         return False
 
-    equivalent_groups = ({240, 256}, {500, 512})
+    equivalent_groups = ({120,128}, {240, 256}, {500, 512}, {1000,1024})
     if actual == required:
         return True
     return any(actual in group and required in group for group in equivalent_groups)
@@ -367,7 +365,7 @@ def get_drive_candidates(drives, count, required_sizes=None):
                 if capacities_match(drive.get("capacity"), required_size)
             ]
             if not matching:
-                return None
+                return None  # кидать ошибку про неправильный объем, или брать ближайший объем
             matching.sort(key=lambda x: num(x, "price", 10**12))
             chosen = matching[0]
             selected.append(chosen)
@@ -634,9 +632,6 @@ def build_pc(
     db_conn,
     budget,                         # число
     candidate_limit=7,              # число - лимит кандидатов для отбора, чем больше тем дольше работает программа
-    log_file="pc_builder.log",      # логирование наверное вырежу - не будет по итогу
-    log_level="INFO",               # логирование наверное вырежу - не будет по итогу
-    log_to_console=True,            # логирование наверное вырежу - не будет по итогу
     need_gpu=True,                  # True/False
     max_case_dimensions=None,       # {"height": 500, "width": 250, "depth": 500} Все размеры в миллиметрах.
     desired_case_color=None,        # "черный"/"белый"
@@ -720,6 +715,10 @@ def build_pc(
     log_to_console:
         Выводить ли сообщения одновременно в консоль.
     """
+    log_file="pc_builder.log"
+    log_level="INFO"        # DEBUG включать только для поиска причин несовместимости
+    log_to_console=False
+
     logger = setup_logger(log_file, log_level, log_to_console)
     logger.info("=" * 75)
     logger.info("Начало подбора сборки")
@@ -813,11 +812,16 @@ def build_pc(
         required_core_cpus.sort(key=lambda x: num(x, "price", 10**12))
 
         if not required_core_cpus:
+            required_core_cpus = [
+                cpu for cpu in cpu_pool
+                if cpu["cores"] >= needed_cpu_cores
+            ]
+            required_core_cpus.sort(key=lambda x: (-x["cores"], x["price"]))
+
             logger.warning(
-                "Не найдено процессоров с необходимым количеством ядер: %s.",
+                "Не найдено процессоров с необходимым количеством ядер: %s. Ищем с бОльшим",
                 needed_cpu_cores
             )
-            return None
 
         affordable_required_cpus = [
             cpu for cpu in required_core_cpus
@@ -826,6 +830,14 @@ def build_pc(
         if affordable_required_cpus:
             cpus = affordable_required_cpus
         else:
+            seen = set()
+            cheapest_three = []
+            for cpu in required_core_cpus:
+                if cpu["cores"] not in seen:
+                    seen.add(cpu["cores"])
+                    cheapest_three.append(cpu)
+                    if len(cheapest_three) == 3:
+                        break
             cheapest_three = required_core_cpus[:3]
             cpus = [max(cheapest_three, key=component_performance)]
             logger.warning(
@@ -847,17 +859,13 @@ def build_pc(
     if desired_cpu_cores is not None:
         desired_core_cpus = [
             cpu for cpu in cpus
-            if cpu["cores"] == desired_cpu_cores
-            and (
-                needed_cpu_cores is None
-                or cpu["cores"] == needed_cpu_cores
-            )
+            if cpu["cores"] >= desired_cpu_cores
         ]
         if desired_core_cpus:
             cpus = desired_core_cpus
         else:
             logger.info(
-                "CPU с желаемыми %s ядрами не проходят по бюджету/ограничениям; "
+                "CPU с желаемыми %s ядрами не проходят по ограничениям; "
                 "пожелание будет проигнорировано.",
                 desired_cpu_cores
             )
@@ -892,8 +900,7 @@ def build_pc(
                     desired_vram_capacity, len(gpus)
                 )
             else:
-                # Точного совпадения нет: вместо полного игнорирования
-                # пожелания выбираем все карты с наибольшим доступным VRAM.
+                # Точного совпадения нет: выбираем все карты с наибольшим доступным VRAM.
                 max_available_vram = max(
                     num(gpu, "video_mem_capacity", -1)
                     for gpu in gpus
@@ -925,7 +932,7 @@ def build_pc(
         logger.warning(
             "Нет подходящих CPU или GPU. Подбор завершён без результата."
         )
-        return None
+        return None # Нет подходящих под параметры cpu или gpu 
 
     max_cpu_perf = max(component_performance(x) for x in cpus)
     max_gpu_perf = (
@@ -948,14 +955,14 @@ def build_pc(
             "Не удалось подобрать SATA SSD: требуется %d, доступно %d, размеры=%s",
             sata_count, len(data["ssd_sata"]), sata_sizes
         )
-        return None
+        return None # перепроверить корректность объемов
 
     if hdd_drives is None:
         logger.warning(
             "Не удалось подобрать HDD: требуется %d, доступно %d, размеры=%s",
             hdd_count, len(data["hdd"]), hdd_sizes
         )
-        return None
+        return None # перепроверить корректность объемов
 
     logger.info(
         "Подобраны SATA SSD=%d и HDD=%d; NVMe будут подбираться для каждой платы",
@@ -989,6 +996,7 @@ def build_pc(
         "case_rejected_cooler": 0,
         "case_rejected_drives": 0,
         "case_candidates": 0,
+        "cpu_plus_gpu_over_budget": 0,
         "over_budget": 0,
         "builds_evaluated": 0,
         "best_build_updates": 0
@@ -1029,7 +1037,7 @@ def build_pc(
             )
 
             if base_price >= budget:
-                stats["over_budget"] += 1
+                stats["cpu_plus_gpu_over_budget"] += 1
                 logger.debug(
                     "  Пара CPU/GPU отклонена по бюджету: %s > %s",
                     base_price, budget
@@ -1580,10 +1588,7 @@ if __name__ == "__main__":
         nvme_sizes=nvme_sizes,
         hdd_sizes=hdd_sizes,
         need_gpu=True,
-        candidate_limit=7,
-        log_file="pc_builder.log",
-        log_level="INFO",        # DEBUG включать только для поиска причин несовместимости
-        log_to_console=False,
+        candidate_limit=5,
         cpu_brand=None,   #'AMD'/'INTEL'
         desired_ram_capacity=None,
         desired_ram_module_count=None,
